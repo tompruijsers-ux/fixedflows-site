@@ -31,7 +31,14 @@ if (fs.existsSync(path.join(__dirname, 'media'))) {
 execFileSync(process.execPath, ['bouw-app.js', DIST], { stdio: 'inherit' });
 
 // sitemap
-const paginas = fs.readdirSync(DIST).filter(f => f.endsWith('.html')).sort();
+// Pagina's met een noindex-tag (de oude app-mockup-schermen, bv. app-kalender.html)
+// horen niet in de sitemap -- een URL die wel in de sitemap staat maar zelf
+// noindex zegt is precies wat Search Console als probleem meldt ("Uitgesloten
+// door tag noindex" naast "Geblokkeerd door robots.txt").
+const paginas = fs.readdirSync(DIST).filter(f => f.endsWith('.html')).filter(f => {
+  const inhoud = fs.readFileSync(path.join(DIST, f), 'utf8');
+  return !/<meta\s+name=["']robots["']\s+content=["'][^"']*noindex/i.test(inhoud);
+}).sort();
 const domein = JSON.parse(fs.readFileSync(path.join(__dirname, 'content/instellingen.json'), 'utf8')).domein;
 const vandaag = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
